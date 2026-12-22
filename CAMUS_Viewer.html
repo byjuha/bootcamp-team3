@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>CAMUS · 전처리 영상 확인</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{color-scheme:dark;--mint:#63e5bc;--line:#303942;--muted:#a7b6c3}
+body{margin:0 auto;padding:0 24px 32px;max-width:1320px;background:#101419;color:#edf3f7;font:14px/1.55 "Segoe UI","Malgun Gothic",sans-serif}
+header,.bar,.group,.rowhead,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:21px 0;justify-content:space-between;border-bottom:1px solid var(--line)}
+h1{font-size:19px;margin:0;font-weight:600;letter-spacing:-.04em}h1 b{color:var(--mint);letter-spacing:.04em;margin-right:12px}
+button,input,select{background:#1b222a;color:inherit;font:inherit;border:1px solid #39444e;border-radius:7px;min-height:36px;padding:6px 12px;cursor:pointer}
+button:hover,select:hover{background:#2a353d}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--mint)}.primary{color:#0a2821;background:var(--mint);border-color:transparent;font-weight:700}.primary:hover{background:#97f5d5}
+#empty{text-align:center;margin:12vh auto 0;max-width:710px;padding:64px 18px;border:1px dashed #44545e;border-radius:14px;background:#141a20}
+h2{font-size:23px;letter-spacing:-.04em;margin:12px 0}p{margin:6px 0}#empty button{padding:10px 24px;margin:22px 0 12px}
+.muted,small,footer{color:var(--muted)}small{font-size:12px}#msg{color:#ffca83;white-space:pre-line;margin:10px 0}
+.bar{padding:12px 0;background:#101419;position:sticky;top:0;z-index:2;justify-content:space-between;border-bottom:1px solid var(--line)}
+.group{gap:6px}#pid{width:138px;text-align:center;font-family:monospace;cursor:text}#index{font-variant-numeric:tabular-nums;font-size:12px;min-width:55px}
+#back,#next{font-size:19px;padding:1px 11px}label{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}select{color:#eef5fa}
+#info{font-size:13px;margin:10px 0}.rowhead{margin:16px 0 7px;gap:8px}.rowhead b{font-size:16px}.rowhead span{color:var(--mint);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px;max-width:calc(var(--n)*318px)}
+.tile{padding:0;overflow:hidden;text-align:left;border-radius:8px;background:#191f26;border:1px solid #28343d;cursor:zoom-in}
+.tile:hover{border-color:var(--mint)}.cap{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;font-weight:600;gap:5px;flex-wrap:wrap}.cap small{font-weight:400}
+canvas{width:100%;height:auto;display:block;background:black;aspect-ratio:1}.on{color:var(--mint)}footer{font-size:12px;margin-top:18px}
+dialog{width:min(700px,96vw);max-height:96vh;border:1px solid var(--line);padding:12px;background:#151c23;color:inherit;border-radius:10px}dialog::backdrop{background:#030508dc}dialog canvas{max-width:min(100%,72vh);margin:auto}dialog .group{justify-content:space-between;margin:0 0 9px}#detail{text-align:center;margin-top:10px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(min(var(--n),2),minmax(0,1fr));gap:6px}.bar{position:static}body{padding:0 10px 24px}.cap{font-size:12px}.cap small{font-size:11px}}
+
+#frames.solo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}
+.solo .grid{max-width:none}.solo .tile{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(220px,1fr);align-items:center}
+.solo .cap{display:none}
+.effects{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;text-align:left}
+.effect{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;padding:5px 10px;border-radius:6px;background:#1b222a}
+.effect b{font-weight:500;color:#e5ebf3}.effect small{font-variant-numeric:tabular-nums;color:#c4d0dc}
+.effect em{font-size:12px;font-weight:600;font-style:normal;padding:1px 7px;border-radius:5px;background:#333d49;color:#c0cbd7}
+.effect.yes em{background:#123e36;color:#7affd2}.effect.unknown em{color:#ffc987;background:#49341c}
+.rowhead .effects{margin-left:auto}.rowhead .effect{font-size:12px}
+.solo .effects{padding:0 14px;display:block}
+.solo .effect{background:none;border-radius:0;padding:12px 0;justify-content:space-between}
+.solo .effect+.effect{border-top:1px solid var(--line)}
+.solo .effect small{flex-basis:100%}
+#detail .effects{margin-top:9px;justify-content:center}
+#detail .effect{background:#202934}
+dialog:has(.effects) canvas{max-width:min(100%,60vh)}
+@media(max-width:1010px){.rowhead .effects{flex-basis:100%}.solo .tile{grid-template-columns:1fr}.solo .effect small{flex-basis:auto}.solo .effect{padding:7px 0}}
+@media(max-width:650px){#frames.solo{grid-template-columns:1fr}.effects{gap:4px}.rowhead .effect{padding:3px 6px}.solo article{max-width:420px}}
+</style>
+<header><h1><b>CAMUS</b>전처리 영상 확인</h1><div class="group"><small>로컬 파일만 사용</small><button id="change" hidden>폴더 다시 열기</button></div></header>
+<div id="msg" role="status"></div>
+<section id="empty">
+<svg width="62" height="54" viewBox="0 0 62 54" fill="none" stroke="#63e5bc" stroke-width="2"><path d="M5 42 31 5 57 42Q31 58 5 42Z"/><path opacity=".6" d="M12 32q19 13 38 0M19 22q12 8 24 0"/></svg>
+<h2>같은 환자의 전처리 단계 비교</h2>
+<p class="muted">기준 영상과 개선 1·2·3이 들어 있는 <b style="color:white">C:\bootcamp</b> 폴더를 선택하세요.</p>
+<p class="muted">전처리 폴더 하나만 선택해도 볼 수 있어요.</p>
+<button class="primary" id="open">폴더 열기</button>
+<p><small>Chrome · Edge 지원　/　탐색기에서 폴더를 이 화면으로 끌어와도 됩니다.</small></p>
+<p><small>선택한 폴더의 manifest.csv와 .npy에서 필요한 프레임만 읽습니다.</small></p>
+</section>
+<section id="viewer" hidden>
+<div class="bar">
+<div class="group"><select id="split" aria-label="환자 그룹"><option value="train">훈련</option><option value="test">테스트</option></select>
+<button id="back" aria-label="이전 환자">‹</button><input id="pid" aria-label="환자 번호 입력 후 Enter" title="환자 번호 입력 후 Enter" spellcheck="false"><button id="go">보기</button><button id="next" aria-label="다음 환자">›</button><span class="muted" id="index"></span></div>
+<div class="group"><select id="view" aria-label="단면"><option value="">모든 단면</option><option>2CH</option><option>4CH</option></select>
+<select id="phase" aria-label="시점"><option value="">ED + ES</option><option>ED</option><option>ES</option></select>
+<select id="mode" aria-label="마스크 표시"><option value="img">영상만</option><option value="line">좌심실 윤곽</option><option value="overlay">정답 겹치기</option><option value="mask">마스크만</option></select></div>
+</div>
+<div class="muted" id="info"></div>
+<main id="frames"></main><footer>클릭하면 확대 · ← → 환자 이동 · M 마스크 전환 · ED 이완기 말 / ES 수축기 말 · 증강 이력은 각 영상의 manifest.csv 기록을 기준으로 표시합니다.</footer>
+</section>
+<dialog id="zoom"><div class="group"><b id="title"></b><button id="close">닫기 ×</button></div><canvas width="256" height="256" id="large"></canvas><div class="muted" id="detail"></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), names=[
+ ['camus_preprocessed','Baseline'],['camus_aug1','개선 1 · 회전'],
+ ['camus_aug2_balanced','개선 2 · 밝기·대비'],['camus_aug3_balanced_sigma05','개선 3 · 블러']];
+const groups=['2CH_ED','2CH_ES','4CH_ED','4CH_ES'];
+let stages=[], ids=[], current=0, serial=0, chosen=null, tiles=[], token=0;
+function report(e){$('msg').textContent=e?.message||String(e||'')}
+function check(ok,msg){if(!ok)throw Error(msg)}
+async function openDir(){
+ if(!window.showDirectoryPicker){report('Chrome 또는 Edge에서 열거나 탐색기에서 폴더를 끌어오세요.');return}
+ try{const root=await window.showDirectoryPicker({mode:'read'});await attach([root])}
+ catch(e){if(e.name!=='AbortError')report(e)}
+}
+$('open').onclick=$('change').onclick=openDir;
+document.ondragover=e=>{e.preventDefault()};
+document.ondrop=async e=>{
+ e.preventDefault();
+ try{
+ const items=[...e.dataTransfer.items].filter(i=>i.kind==='file');
+ const roots=(await Promise.all(items.map(i=>i.getAsFileSystemHandle()))).filter(h=>h?.kind==='directory');
+ check(roots.length,'파일 대신 전처리 폴더를 끌어오세요.');await attach(roots);
+ }catch(e){report(e)}
+};
+async function attach(roots){
+ const gen=++token;report('전처리 폴더 확인 중…');
+ const found=[];
+ for(let k=0;k<names.length;k++){
+   const [folder,label]=names[k];
+   let dir=roots.find(r=>r.name===folder);
+   if(k===3&&roots.length===1&&roots[0].name==='camus_aug3')dir=roots[0];
+   if(!dir && roots.length===1){
+     try{dir=await roots[0].getDirectoryHandle(folder)}
+     catch(e){if(e.name!=='NotFoundError')throw e}
+   }
+   if(dir)found.push({dir,k,label,folder});
+ }
+ check(found.length,'전처리 폴더를 찾지 못했어요. C:\\bootcamp 또는 camus_preprocessed 폴더를 선택하세요.');
+ for(const s of found){
+   const text=await (await (await s.dir.getFileHandle('manifest.csv')).getFile()).text();
+   const lines=text.replace(/^\uFEFF/,'').trim().split(/\r?\n/);
+   const header=lines.shift().split(',');
+   const index=Object.fromEntries(header.map((k,i)=>[k,i]));
+   s.rows=new Map();s.parts={train:new Set(),test:new Set()};
+   for(const line of lines){
+     if(!line)continue;
+     const fields=line.split(','),get=k=>fields[index[k]];
+     const p=get('patient_id'),split=get('split'),g=get('view')+'_'+get('phase'),i=Number(get('index'));
+     const key=split+'/'+p+'/'+g;
+     check(/^patient\d+$/.test(p)&&['train','test'].includes(split)&&groups.includes(g)&&Number.isInteger(i)&&i>=0&&!s.rows.has(key),s.folder+'의 manifest.csv 형식을 확인하세요.');
+     const num=k=>get(k)?.trim()?Number(get(k)):NaN;
+     const flag=k=>num(k)===1?true:num(k)===0?false:null;
+     s.rows.set(key,{i,angle:num('rotation_deg'),bc:flag('bc_applied'),alpha:num('contrast_alpha'),beta:num('brightness_beta'),blur:flag('blur_applied'),sigma:num('blur_sigma'),area:num('lv_pixels')});
+     s.parts[split].add(p);
+   }
+   for(const p of s.parts.train)check(!s.parts.test.has(p),s.folder+' 훈련·테스트 환자가 겹칩니다.');
+ }
+ if(gen!==token)return;
+ stages=found;$('empty').hidden=true;$('viewer').hidden=false;$('change').hidden=false;
+ for(const opt of $('split').options){const count=stages[0].parts[opt.value].size;opt.disabled=!count;opt.textContent=(opt.value==='train'?'훈련 ':'테스트 ')+count+'명'}
+ $('split').value=stages[0].parts.train.size?'train':'test';await selectSplit();
+}
+async function npy(dir,file,mask){
+ const f=await (await dir.getFileHandle(file)).getFile();
+ const head=new Uint8Array(await f.slice(0,4096).arrayBuffer()),dv=new DataView(head.buffer);
+ check(head[0]===147&&String.fromCharCode(...head.slice(1,6))==='NUMPY',file+' NPY 형식 오류');
+ const v=head[6],start=v===1?10:12,offset=start+(v===1?dv.getUint16(8,true):dv.getUint32(8,true));
+ const header=new TextDecoder().decode(head.slice(start,offset));
+ const shape=header.match(/['"]shape['"]\s*:\s*\(([^)]*)\)/)?.[1].split(',').map(x=>x.trim()).filter(Boolean).map(Number);
+ const dtype=header.match(/['"]descr['"]\s*:\s*['"]([^'"]+)/)?.[1];
+ const pixels=256*256,bytes=mask?pixels:pixels*4;
+ check(shape&&shape.slice(1).join(',')===(mask?'256,256':'1,256,256')&&(mask?['|u1','<u1'].includes(dtype):['<f4','=f4'].includes(dtype))&&/fortran_order['"]\s*:\s*False/.test(header)&&offset+shape[0]*bytes===f.size,file+' 배열 크기 또는 자료형 오류');
+ return async i=>{
+   check(i>=0&&i<shape[0],file+' 인덱스 오류');
+   const b=await f.slice(offset+i*bytes,offset+(i+1)*bytes).arrayBuffer();
+   return mask?new Uint8Array(b):new Float32Array(b);
+ };
+}
+async function selectSplit(){
+ const gen=++serial,split=$('split').value;
+ tiles=[];ids=[];$('frames').replaceChildren();report('배열 확인 중…');
+ try{
+   const active=split==='test'?[stages[0]]:stages;
+   for(const s of active){
+    const [readX,readY]=await Promise.all([npy(s.dir,split+'_images.npy',false),npy(s.dir,split+'_masks.npy',true)]);
+    if(gen!==serial)return;
+    s.readX=readX;s.readY=readY;
+   }
+   ids=[...active[0].parts[split]].sort();check(ids.length,'환자 목록이 비어 있습니다.');
+   for(const s of active)check(s.parts[split].size===ids.length&&ids.every(id=>s.parts[split].has(id)),s.folder+' 환자 분할 불일치');
+   $('info').textContent=split==='test'?'테스트 영상은 증강하지 않아 한 세트만 표시합니다.':(active.length===1&&active[0].k===3?'개선 3 저장 영상　·　프레임별 증강 이력　·　α 대비 / β 밝기 / σ 블러 강도':active.map(s=>s.label).join('　/　')+'　·　256 × 256');
+   await load(Math.max(0,ids.indexOf('patient0165')));
+ }catch(e){if(gen===serial)report(e)}
+}
+async function load(i){
+ if(!ids.length)return;
+ if(i<0){$('pid').value=ids[current];report('선택한 환자 그룹에서 이 번호를 찾지 못했습니다. 훈련 또는 테스트를 확인하세요.');return}
+ const gen=++serial,split=$('split').value,pid=ids[i];
+ current=i;$('pid').value=pid;$('index').textContent=(i+1)+' / '+ids.length;
+ report('');tiles=[];$('frames').replaceChildren();
+ try{
+ const active=split==='test'?[stages[0]]:stages;
+ const result=await Promise.all(groups.flatMap(g=>active.map(async s=>{
+   const r=s.rows.get(split+'/'+pid+'/'+g);check(r,s.folder+'에 '+g+' 프레임이 없습니다.');
+   const [x,y]=await Promise.all([s.readX(r.i),s.readY(r.i)]);
+   check(y.reduce((a,b)=>a+b,0)===r.area,s.folder+' 마스크 면적과 manifest가 일치하지 않습니다.');
+   const history=effectsOf(r);
+   const tag=split==='test'?'증강 없음':s.k===0?'비율 유지 + 패딩':statusText(history[s.k-1]);
+   return {g,pid,x,y,r,k:s.k,history,label:split==='test'?'테스트 영상':s.label,tag};
+ })));
+ if(gen===serial){tiles=result;render()}
+ }catch(e){if(gen===serial)report(e)}
+}
+function paint(c,t){
+ const ctx=c.getContext('2d'),im=ctx.createImageData(256,256),d=im.data,m=$('mode').value;
+ const {x,y}=t;
+ for(let i=0;i<65536;i++){
+  const j=i*4,v=Math.round(x[i]*255),on=y[i]===1;
+  const edge=on&&(!(i%256)||i%256===255||!y[i-1]||!y[i+1]||!y[i+256]||!y[i-256]);
+  if(m==='mask'){d[j]=d[j+1]=d[j+2]=on?255:0}
+  else if(m!=='img'&&edge){d[j]=30;d[j+1]=255;d[j+2]=179}
+  else if(m==='overlay'&&on){d[j]=v*.68;d[j+1]=v*.68+75;d[j+2]=v*.68+53}
+  else d[j]=d[j+1]=d[j+2]=v;
+  d[j+3]=255;
+ }
+ ctx.putImageData(im,0,0);
+}
+function el(type,cls,text){const a=document.createElement(type);a.className=cls;if(text)a.textContent=text;return a}
+function effectsOf(r){
+ const fmt=(n,places=3)=>!Number.isFinite(n)?'기록 없음':n!==0&&+n.toFixed(places)===0?String(n):n.toFixed(places);
+ const signed=(n,d)=>(n>0?'+':'')+fmt(n,d);
+ return [
+  {title:'개선 1 · 회전',on:Number.isFinite(r.angle)?r.angle!==0:null,value:signed(r.angle,2)+'°'},
+  {title:'개선 2 · 밝기·대비',on:r.bc,value:'α '+fmt(r.alpha)+'　β '+signed(r.beta,3)},
+  {title:'개선 3 · 블러',on:r.blur,value:'σ '+fmt(r.sigma)+' px'}
+ ];
+}
+function statusText(a){return a.on===null?'기록 없음':a.on?a.value:'미적용'}
+function effectPanel(t,compact=false){
+ const box=el('div','effects');
+ for(const a of t.history.slice(0,t.k)){
+  const line=el('div','effect '+(a.on===null?'unknown':a.on?'yes':'no'));
+  line.append(el('b','',a.title),el('em','',a.on===null?'기록 없음':a.on?'적용':'미적용'));
+  if(!compact&&a.on)line.append(el('small','',a.value));
+  box.append(line);
+ }
+ return box;
+}
+function render(){
+ const main=$('frames');main.replaceChildren();
+ const solo=stages.length===1&&stages[0].k===3;
+ main.classList.toggle('solo',solo);
+ for(const g of groups){
+  const [v,p]=g.split('_');
+  if(($('view').value&&$('view').value!==v)||($('phase').value&&$('phase').value!==p))continue;
+  const subset=tiles.filter(t=>t.g===g);if(!subset.length)continue;
+  const h=el('div','rowhead');h.append(el('b','',v),el('span','',p),el('small','',p==='ED'?'이완기 말':'수축기 말'));
+  const row=el('div','grid');row.style.setProperty('--n',subset.length);const article=el('article','');
+  const aug3=subset.find(t=>t.k===3);
+  if(!solo&&aug3)h.append(effectPanel(aug3,true));
+  article.append(h,row);main.append(article);
+  for(const t of subset){
+    const btn=el('button','tile'),cap=el('div','cap'),c=el('canvas','');c.width=c.height=256;
+    cap.append(el('span','',t.label),el('small',t.tag==='미적용'?'':'on',t.tag));
+    btn.append(cap,c);
+    if(solo)btn.append(effectPanel(t));
+    row.append(btn);paint(c,t);
+    btn.onclick=()=>{chosen=t;$('title').textContent=[t.pid,t.g.replace('_',' / '),t.label].join(' · ');$('detail').textContent='좌심실 마스크 '+t.r.area.toLocaleString()+' px²';
+     if(t.k)$('detail').append(effectPanel(t));paint($('large'),t);$('zoom').showModal()};
+  }
+ }
+}
+function step(d){if(ids.length)load((current+d+ids.length)%ids.length)}
+$('go').onclick=()=>{const val=$('pid').value.trim().replace(/^patient/i,'');load(ids.findIndex(p=>/^\d+$/.test(val)&&+p.slice(7)===+val))};
+$('pid').onkeydown=e=>{if(e.key==='Enter')$('go').click()};$('pid').onfocus=e=>e.target.select();
+$('back').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('view').onchange=$('phase').onchange=render;$('mode').onchange=render;$('split').onchange=selectSplit;
+$('close').onclick=()=>$('zoom').close();$('zoom').onclose=()=>{chosen=null};
+document.onkeydown=e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||['INPUT','SELECT'].includes(e.target.tagName))return;
+ if(e.key.toLowerCase()==='m'){const m=$('mode');m.selectedIndex=(m.selectedIndex+1)%m.options.length;render();if(chosen)paint($('large'),chosen)}
+ if($('zoom').open)return;
+ if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);
+};
+</script>
+</html>
