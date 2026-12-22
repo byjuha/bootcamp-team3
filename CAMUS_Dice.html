@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>CAMUS · 환자별 Dice 비교</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#152a40;font:15px/1.55 "Segoe UI","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all}main{width:min(1120px,94%);margin:38px auto 64px}
+header,.line,nav{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{margin:0 0 20px}h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,34px);letter-spacing:-1px}h2{font-size:19px}
+small,.sub,label{font-size:13px;color:#526780}b.brand{color:#006c68;letter-spacing:2px;font-size:12px}
+button,select,input{border:1px solid #ced9e4;background:white;color:inherit;font:inherit;border-radius:8px;padding:9px 13px}
+button,select{cursor:pointer}button{font-weight:600}button:hover,button:focus{border-color:#007670;background:#ecfaf9}#pick{color:white;background:#006962;border-color:#006962;padding:11px 19px}#pick:hover{background:#00514b}
+.box,article{border:1px solid #d8e1ea;border-radius:14px;background:white;padding:20px}
+#intro{text-align:center;padding:60px 14px;border:2px dashed #a4bdcc}#intro h2{font-size:23px;margin-bottom:10px}code{font:14px Consolas,monospace;color:#125670}
+details{text-align:left;margin:28px auto 0;width:fit-content;max-width:100%;font-size:14px}summary{cursor:pointer}details code{overflow-wrap:anywhere;display:block;margin:6px 0}#status{margin:14px 0;font-size:14px}#status.error,.loss{color:#b03e31}.gain{color:#007366}
+nav{justify-content:flex-start;padding:16px 0}label{display:grid;gap:5px}select,input{font-size:14px;color:#152a40}#export{margin-left:auto;align-self:end}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:4px 0 18px}article{padding:16px 19px}article strong{display:block;font-size:25px}article span{font-size:13px;color:#556780}
+.scroll{overflow:auto;max-height:60vh;margin:12px -6px}table{border-collapse:separate;border-spacing:0;width:100%;text-align:right;font-size:14px;white-space:nowrap}
+td,th{border-bottom:1px solid #e6ecf2;padding:10px 12px}th{font-weight:600;background:#eff4f8;font-size:13px;color:#435b73;position:sticky;top:0;z-index:1}
+td:first-child,th:first-child{text-align:left}#rows tr:not(.child):hover{background:#f6fafc}td button{border:none;font-size:14px;padding:3px;background:transparent;color:#1c5374}td button:hover{text-decoration:underline}.child td{background:#f3f8fb;font-size:13px;padding:6px 12px}.child td:first-child{padding-left:32px}
+.track{height:14px;position:relative;min-width:125px;background:linear-gradient(to right,transparent calc(50% - .5px),#9caebe calc(50% - .5px),#9caebe calc(50% + .5px),transparent calc(50% + .5px))}
+.track i{position:absolute;top:2px;height:10px;background:currentColor;border-radius:2px}#note{margin-top:14px}#search{width:145px}#meta{margin-top:8px}
+@media(max-width:780px){.stats{grid-template-columns:1fr 1fr}article{padding:10px}article strong{font-size:20px}#export{margin-left:0}.box{padding:14px}main{margin-top:20px}}
+</style>
+<main>
+<header><div><b class="brand">CAMUS &nbsp;/&nbsp; U-NET</b><h1>환자별 Dice 비교</h1><div class="sub">좌심실 내강 분할 · 같은 테스트 환자에서 두 모델의 점수를 비교합니다.</div></div><button id="pick">bootcamp 폴더 열기</button></header>
+<p id="status" role="status"></p>
+<div id="intro" class="box">
+<svg width="62" height="56" viewBox="0 0 62 56" fill="none" stroke="#00766c" stroke-width="2.5" aria-hidden="true"><path d="M6 42V12Q6 8 10 8H24L31 15H50Q54 15 54 19V24"/><path d="M6 43L13 23H59L52 45Q51 48 48 48H10Q5 48 6 43Z" fill="#d9f5f0"/></svg>
+<h2>C:\bootcamp 폴더를 여기로 끌어오세요</h2>
+<p>또는 Chrome이나 Edge에서 위 버튼으로 폴더를 선택하세요.</p>
+<p class="sub" style="margin-top:8px">분석은 브라우저 안에서만 진행됩니다. 영상과 모델 파일은 읽지 않습니다.</p>
+<details><summary>필요한 파일 경로 보기</summary>
+<code>camus_preprocessed/manifest.csv</code>
+<code>unet_runs/all/{baseline,aug1,aug2,aug3}/test_dice.csv</code>
+<p>모델별로 따로 실행한 경우 unet_runs/모델명/모델명/test_dice.csv도 찾습니다.</p>
+<p>학습 설정 파일인 config.json이 있으면 환자 목록 파일이 학습 시점과 동일한지 확인합니다.</p></details></div>
+<section hidden id="results">
+<nav>
+<label>모델 비교<select id="pair">
+<option value="01">기준 모델 → 개선 1</option><option value="12">개선 1 → 개선 2</option><option value="23">개선 2 → 개선 3</option><option value="02">기준 모델 → 개선 2</option><option value="03">기준 모델 → 개선 3</option><option value="13">개선 1 → 개선 3</option></select></label>
+<label>단면과 시점<select id="frame"><option value="all">영상 4장 평균</option><option>2CH_ED</option><option>2CH_ES</option><option>4CH_ED</option><option>4CH_ES</option></select></label>
+<label>정렬<select id="order"><option value="up">상승폭 큰 순</option><option value="down">하락폭 큰 순</option><option value="id">환자 ID순</option></select></label>
+<button id="export">50명 CSV 저장 ↓</button></nav>
+<div class="stats" id="cards"></div>
+<div class="box">
+<div class="line"><div><h2>환자별 변화</h2><p class="sub">환자 ID를 누르면 네 영상의 점수가 펼쳐집니다.</p></div><input type="search" id="search" placeholder="환자 ID 검색" aria-label="환자 ID 검색"></div>
+<div class="scroll"><table><thead><tr><th>환자 ID</th><th id="before"></th><th id="after"></th><th>Δ Dice</th><th>변화 (%p)</th><th style="text-align:center">하락 ← 0 → 상승</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="sub" id="scale"></p><p class="sub" id="meta"></p></div>
+<div class="sub" id="note">개선 1은 회전, 개선 2는 밝기·대비까지, 개선 3은 가우시안 블러까지 사용한 훈련 조건입니다. 각 모델은 독립적으로 학습했습니다. 변화는 오른쪽 모델의 Dice에서 왼쪽 모델의 Dice를 뺀 값입니다. 0.01 차이는 1%p입니다. 통계는 반올림 전 점수를 사용하며, 검색은 표에만 적용됩니다.</div>
+</section>
+
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const groups=['2CH_ED','2CH_ES','4CH_ED','4CH_ES'], models=['baseline','aug1','aug2','aug3'], labels=['기준 모델','개선 1','개선 2','개선 3'];
+let patients=[], data=[], expanded=new Set(), busy=false;
+function check(ok,msg){if(!ok)throw Error(msg)}
+function msg(t,error=false){$('status').textContent=t;$('status').className=error?'error':''}
+async function file(dir,path){
+ const parts=path.split('/'),name=parts.pop();
+ try{for(const part of parts)dir=await dir.getDirectoryHandle(part);
+ return await (await dir.getFileHandle(name)).getFile()}
+ catch(e){if(e.name==='NotFoundError')return null;throw e}
+}
+function csv(s,keys,name){
+ const lines=s.replace(/^\uFEFF/,'').trim().split(/\r?\n/);
+ const cells=line=>(line.match(/(?:"(?:[^"]|"")*"|[^,]*)(?:,|$)/g)||[]).map(v=>v.replace(/,$/,'').trim().replace(/^"(.*)"$/,'$1').replace(/""/g,'"'));
+ const head=cells(lines.shift()),idx=keys.map(k=>head.indexOf(k));
+ check(!idx.includes(-1),name+'의 열을 확인하세요. 필요한 열은 '+keys.join(', ')+'입니다.');
+ return lines.filter(v=>v.trim()).map(line=>{const row=cells(line);return idx.map(i=>row[i]||'')})
+}
+function index(s){check(/^\d+$/.test(s)&&+s<200,'테스트 영상 번호는 0~199여야 합니다.');return +s}
+async function load(dir){
+ if(busy)return;busy=true;$('pick').disabled=true;$('results').hidden=true;$('intro').hidden=false;
+ try{
+ check(dir?.kind==='directory','파일 대신 bootcamp 폴더를 선택하세요.');msg('테스트 영상과 환자 ID를 연결하고 있습니다…');
+ const manifest=await file(dir,'camus_preprocessed/manifest.csv');
+ check(manifest,'camus_preprocessed/manifest.csv가 없습니다. C:\\bootcamp 폴더 전체를 선택하세요.');
+ const bytes=await manifest.arrayBuffer(), records=csv(new TextDecoder().decode(bytes),['split','index','patient_id','view','phase'],'manifest.csv');
+ const byId=new Map(),byIndex=new Map(),train=new Set(records.filter(r=>r[0]==='train').map(r=>r[2]));
+ for(const [part,s,id,v,p] of records){
+  if(part!=='test')continue;
+  const i=index(s),g=v+'_'+p;
+  check(/^patient\d+$/i.test(id)&&groups.includes(g)&&!byIndex.has(i)&&!train.has(id),'환자 ID, 단면, 시점, 중복 번호 또는 훈련·테스트 환자 중복을 확인하세요. 영상 번호 '+i);
+  if(!byId.has(id))byId.set(id,{id,frames:{}});
+  const frames=byId.get(id).frames;
+  check(!frames[g],id+'의 '+g+' 영상이 중복됐습니다.');
+  frames[g]={i,g,scores:[]};byIndex.set(i,frames[g])
+ }
+ check(byIndex.size===200&&byId.size===50,'테스트 환자 50명과 각 환자의 서로 다른 영상 4장이 필요합니다.');
+ const config=new Map();let verified=0,hash;
+ for(const m of models){
+  let base='unet_runs/all',f=await file(dir,base+'/'+m+'/test_dice.csv');
+  if(!f){base='unet_runs/'+m;f=await file(dir,base+'/'+m+'/test_dice.csv')}
+  check(f,'unet_runs/all/'+m+'/test_dice.csv를 찾지 못했습니다. 결과 폴더 위치를 확인하세요.');
+  if(!config.has(base)){
+   const cfg=await file(dir,base+'/config.json');
+   config.set(base,cfg?JSON.parse((await cfg.text()).replace(/^\uFEFF/,'')).dataset_hashes?.baseline?.manifest:null)
+  }
+  const expected=config.get(base);
+  if(expected){
+   if(!hash)hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+   check(hash===expected,m+' 학습 당시와 manifest.csv가 다릅니다. 해당 실험에 사용한 파일을 복원하세요.');verified++;
+  }
+  const seen=new Set();
+  for(const [s,g,d] of csv(await f.text(),['index','view_phase','dice'],m)){
+   const i=index(s),frame=byIndex.get(i);
+   check(!seen.has(i)&&frame.g===g,m+'의 영상 번호 '+i+'가 중복되거나 단면·시점이 일치하지 않습니다.');
+   check(d!==''&&Number.isFinite(+d)&&+d>=0&&+d<=1,m+'의 영상 번호 '+i+'에서 잘못된 Dice를 발견했습니다.');
+   frame.scores.push(+d);seen.add(i)
+  }
+  check(seen.size===200,m+'에 테스트 영상 200장의 결과가 필요합니다.')
+ }
+ patients=Array.from(byId.values());$('search').value='';expanded.clear();render();
+ $('intro').hidden=true;$('results').hidden=false;
+ msg('테스트 환자 50명 · 영상 200장 · 모델 4개'+(verified===4?' · 학습 당시 환자 목록과 일치':' · 일부 설정 기록이 없어 학습 당시 환자 목록과의 일치는 확인할 수 없습니다.'))
+ }catch(e){msg(e.message,true)}finally{busy=false;$('pick').disabled=false}
+}
+const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const sign=x=>x>1e-12?'gain':x< -1e-12?'loss':'';
+const fmt=(x,n=3)=>(sign(x)==='gain'?'+':sign(x)==='loss'?'−':'')+Math.abs(x).toFixed(n);
+function render(){
+ const [a,b]=Array.from($('pair').value,Number),g=$('frame').value;
+ $('before').textContent=labels[a];$('after').textContent=labels[b];
+ data=patients.map(({id,frames})=>{
+  const all=groups.map(k=>{const f=frames[k],l=f.scores[a],r=f.scores[b];return {l,r,d:r-l,g:k,i:f.i}});
+  const selected=g==='all'?all:all.filter(o=>o.g===g);
+  const l=avg(selected.map(x=>x.l)),r=avg(selected.map(x=>x.r));
+  return {id,l,r,d:r-l,all}
+ });
+ const ds=data.map(x=>x.d).sort((a,b)=>a-b),mean=avg(ds),med=(ds[24]+ds[25])/2;
+ const up=ds.filter(x=>sign(x)==='gain').length,down=ds.filter(x=>sign(x)==='loss').length;
+ function card(t,v,h,c=''){return '<article><small>'+t+'</small><strong class="'+c+'">'+v+'</strong><span>'+h+'</span></article>'}
+ $('cards').innerHTML=card('평균 Dice',avg(data.map(x=>x.r)).toFixed(5),labels[a]+' '+avg(data.map(x=>x.l)).toFixed(5)+' 대비')+
+ card('평균 변화',fmt(mean*100)+'%p','Δ Dice '+fmt(mean,5),sign(mean))+
+ card('변화의 중앙값',fmt(med*100)+'%p','Δ Dice '+fmt(med,5),sign(med))+
+ card('환자 수','<span class="gain" style="font-size:20px">상승 '+up+'</span> · <span class="loss" style="font-size:20px">하락 '+down+'</span>','동일 '+(50-up-down)+'명 / 전체 50명');
+ $('meta').textContent='비교 대상은 '+(g==='all'?'환자마다 네 영상의 Dice를 동일한 비중으로 평균한 값':g.replace('_',' / ')+' 영상 한 장의 Dice')+'입니다.';
+ draw()
+}
+function draw(){
+ const ord=$('order').value,q=$('search').value.trim().toLowerCase();
+ data.sort((x,y)=>(ord==='id'?0:ord==='up'?y.d-x.d:x.d-y.d)||x.id.localeCompare(y.id));
+ const shown=data.filter(x=>x.id.toLowerCase().includes(q));
+ const limit=Math.max(0,...data.map(x=>Math.abs(x.d)));
+ function cells(x,bar){
+  const w=limit?50*Math.abs(x.d)/limit:0,c=sign(x.d);
+  return '<td>'+x.l.toFixed(5)+'</td><td>'+x.r.toFixed(5)+'</td><td class="'+c+'">'+fmt(x.d,5)+'</td><td class="'+c+'"><b>'+fmt(x.d*100)+'</b></td><td>'+(bar?'<div class="track"><i class="'+c+'" style="width:'+w+'%;left:'+(x.d<0?50-w:50)+'%"></i></div>':'영상 #'+x.i)+'</td>'
+ }
+ $('rows').innerHTML=shown.map(x=>{
+  const open=expanded.has(x.id);
+  return '<tr><td><button aria-expanded="'+open+'" data-id="'+x.id+'">'+(open?'▾ ':'▸ ')+x.id+'</button></td>'+cells(x,true)+'</tr>'+
+   (open?x.all.map(f=>'<tr class="child"><td>'+f.g+'</td>'+cells(f,false)+'</tr>').join(''):'')
+ }).join('')||'<tr><td colspan="6">검색 결과가 없습니다.</td></tr>';
+ $('scale').textContent=shown.length+'명 표시 · 막대 범위 ±'+(limit*100).toFixed(3)+'%p · 펼친 행의 영상 번호는 test_dice.csv의 index입니다.'
+}
+$('rows').onclick=e=>{const id=e.target.closest('button')?.dataset.id;if(id){if(expanded.has(id))expanded.delete(id);else expanded.add(id);draw()}};
+for(const id of ['pair','frame','order'])$(id).onchange=()=>{render();document.querySelector('.scroll').scrollTop=0};
+$('search').oninput=draw;
+$('export').onclick=()=>{
+ const [a,b]=Array.from($('pair').value,n=>models[+n]),g=$('frame').value;
+ const rows=[['patient_id','selection',a,b,'delta_dice','delta_pp',...groups.flatMap(k=>[k+'_index',k+'_'+a,k+'_'+b,k+'_delta_dice',k+'_delta_pp'])]];
+ for(const x of data)rows.push([x.id,g,x.l,x.r,x.d,x.d*100,...x.all.flatMap(f=>[f.i,f.l,f.r,f.d,f.d*100])]);
+ const body=rows.map(r=>r.map(x=>typeof x==='number'?Number(x.toFixed(12)):x).join(',')).join('\r\n');
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\uFEFF'+body],{type:'text/csv;charset=utf-8'}));
+ link.download='Dice_'+a+'_to_'+b+'_'+g+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+};
+$('pick').onclick=async()=>{try{
+ check(window.showDirectoryPicker,'다운로드한 HTML을 Chrome 또는 Edge에서 열어 주세요.');
+ await load(await window.showDirectoryPicker({mode:'read'}))
+}catch(e){if(e.name!=='AbortError')msg('폴더를 열 수 없습니다. '+e.message,true)}};
+window.ondragover=e=>e.preventDefault();
+window.ondrop=async e=>{e.preventDefault();try{const h=await e.dataTransfer.items[0]?.getAsFileSystemHandle();await load(h)}catch(e){msg('위의 폴더 열기 버튼을 이용하세요.',true)}};
+</script>
+
+</html>

@@ -1,0 +1,4 @@
+# Install the CUDA or CPU build of PyTorch separately. See early400/README.md.
+numpy
+opencv-python-headless
+SimpleITK

@@ -31,3 +31,14 @@ __pycache__/
 venv/
 .env
 .env.*
+
+# Local datasets and experiment artifacts
+/camus_400_50_50/
+/unet_runs/
+/train450/
+*.tar
+*.tar.gz
+*.safetensors
+*.onnx
+*.pem
+.vscode/
