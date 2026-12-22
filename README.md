@@ -6,6 +6,28 @@
 
 [U-Net 개선 실험 1~5차](early400/README.md) · [검증 Dice 비교표](early400/trial_validation.csv)
 
+## 세 모델의 Dice 비교
+
+![기본 U-Net과 두 Attention U-Net의 검증 및 테스트 Dice](docs/camus_dice_pandas.png)
+
+[검증과 테스트 점수 차이 보기](docs/camus_three_models.png) · [팀원 Attention U-Net 실험 기록](attention_unet/README.md)
+
+기본 U-Net은 baseline, 6차 Attention U-Net은 aug3, 팀원 Attention U-Net은 팀원 README의 최종 설정을 사용했다. 그래프는 각 실험의 집계값을 표시한다. 팀원 모델의 평가 환자 명단이 같은지는 확인되지 않았다.
+
+### 같은 영상에서 분할 경계 비교
+
+저장소 루트에서 `python compare_camus.py`를 실행한다. 검증 환자 50명의 2CH·4CH, ED·ES 영상을 사용한다. 다음 가중치가 필요하다.
+
+- 기본 U-Net — `camus_400_50_50/unet_runs/all/baseline/model.pt`
+- 6차 Attention U-Net — `camus_400_50_50/unet_runs/trial6_attention_only/aug3/model.pt`
+- 팀원 모델(선택) — 저장소 루트의 `team_model.pt` 또는 `--team 경로`로 지정한 최종 가중치
+
+브라우저에서 `camus_400_50_50/compare_val_2.html` 또는 세 모델을 사용한 경우 `compare_val_3.html`을 연다. 정답 경계와 예측, 과분할·누락 영역을 비교할 수 있다. HTML에 환자 영상이 포함되므로 로컬에서만 열람한다.
+
+다음 단계는 동일한 검증 환자에서 기본 U-Net과 6차 Attention U-Net의 박출률 추정 오차를 비교하는 것이다.
+
+## 초기 실험 기록
+
 초기 검증 실험은 `early400/`에서 훈련 400명, 검증 50명, 테스트 50명으로 진행했다. 검증 Dice 기준으로 모델을 선택했고, 최대 30에폭에 조기 종료 대기 횟수는 5회다. 환자 데이터, 가중치, 개별 학습 로그는 포함하지 않는다. 아래는 기존 실험 기록이다.
 
 전체 흐름
