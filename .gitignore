@@ -1,0 +1,33 @@
+# CAMUS 원본과 전처리 결과
+/data/
+/archive/
+/camus_preprocessed*/
+/camus_aug*/
+/baseline_data/
+/train450_pad/
+patient[0-9]*/
+*.nii
+*.nii.gz
+*.mhd
+*.raw
+*.dcm
+*.npy
+*.npz
+*.zip
+*.pt
+*.pth
+*.ckpt
+preview*.png
+preview*.webp
+check_*.png
+manifest.csv
+patients.csv
+test_ids.txt
+
+# 로컬 환경
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
