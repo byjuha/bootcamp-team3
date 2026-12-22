@@ -1,5 +1,4 @@
-[3조 프로젝트 전체 흐름.txt](https://github.com/user-attachments/files/36695396/3.txt)
-# bootcamp-team3전체 흐름
+전체 흐름
 camus 데이터셋 다운
 
 베이스라인 데이터셋 256*256 리사이즈
@@ -42,7 +41,104 @@ Baseline	   camus_preprocessed	                        비율 유지 + 패딩
 - 분할 대상 — 좌심실 내강(LV)
 - 실험별 동일한 학습 하이퍼파라미터 적용
 
+U-net 하이퍼파라미터 조정작업
+-에폭 40 
+-배치 크기 8 	메모리와 학습 효율의 균형
+-학습률 0.0003 
+-옵티마이저 Adam 	Momentum과 RMSProp의 핵심 아이디어 결합
+	- 과거 기울기의 방향을 고려
+	- 가중치별 업데이트 크기를 적응적으로 조절
+	- 초기 학습이 비교적 빠른 편
+	- 다양한 딥러닝 모델에서 활용하기 편리함
+-손실 함수 BCE + Dice Loss    
+BCE Loss : 각 픽셀이 좌심실인지 배경인지 얼마나 정확하게 예측했는지 계산
+Dice Loss: 예측한 좌심실 영역과 실제 좌심실 영역이 얼마나 겹치는지 계산
 
+-BCE / Dice Loss 가중치  0.5 두 손실에 동일한 계수 적용 / 평가지표가  Dice이므로 0.3 + 0.7 조합도 고려
+
+-가중치 감쇠 0 검증세트 부재로 사용 안함
+
+-LR Scheduler 
+-조기종료 미사용
+-임계값 0.5 모델이 출력한 확률값을 실제 정답 마스크와 같은 0 또는 1로 변환하는 기준
+-랜덤 시드 42
+-서플 True
+
+
+*U-Net 모델 구조*
+하이퍼파라미터	설정값
+Input Size	256×256
+Input Channel	1
+Output Channel	1
+Base Channel	32
+채널 구성	32 → 64 → 128 → 256 → 512
+Depth	4
+Kernel Size	3×3
+Padding	1
+Activation	ReLU
+Normalization	BatchNorm
+Pooling	MaxPool 2×2
+Upsampling	ConvTranspose2d
+Dropout	미사용
+Output Activation	Sigmoid
+
+최종 U-Net 학습 하이퍼파라미터
+하이퍼파라미터	설정값	선정 근거
+Epoch	30	충분한 학습 기회 확보 및 실험 조건 통일
+Batch Size	8	RTX 4060 8GB 메모리 고려
+Learning Rate	0.0003	학습 안정성과 수렴 속도 고려
+Optimizer	Adam	가중치별 적응적 업데이트
+Loss Function	BCE + Dice Loss	픽셀과 영역 단위 학습 결합
+BCE Weight	0.5	픽셀별 분류 오류 반영
+Dice Weight	0.5	좌심실 영역의 겹침 반영
+Weight Decay	0	추가적인 가중치 규제 미적용
+LR Scheduler	CosineAnnealingLR	학습 후반부 세밀한 가중치 조정
+T_max	30	전체 학습 기간과 일치
+eta_min	0.00001	최소 학습률 설정
+Early Stopping	미사용	검증세트 부재
+Threshold	0.5	이진 분할 기본 임계값
+Random Seed	42	실험 재현성 확보
+Shuffle	True	데이터 순서에 따른 편향 완화
+AMP	True	GPU 메모리 및 연산 효율 개선
+평가 지표	Dice Score	좌심실 분할 영역 일치도 평가
+
+#결과 
+baseline test Dice 2CH_ED 0.94291 | 2CH_ES 0.91838 | 4CH_ED 0.94547 | 4CH_ES 0.92647 | mean_dice 0.93331
+aug1 test Dice 2CH_ED 0.94392 | 2CH_ES 0.91945 | 4CH_ED 0.94572 | 4CH_ES 0.92770 | mean_dice 0.93420
+aug2 test Dice 2CH_ED 0.94293 | 2CH_ES 0.91512 | 4CH_ED 0.94647 | 4CH_ES 0.92953 | mean_dice 0.93351
+aug3 test Dice 2CH_ED 0.94308 | 2CH_ES 0.91577 | 4CH_ED 0.94614 | 4CH_ES 0.92851 | mean_dice 0.93338
+
+유의미한 큰 차이가 없음. 검증세트 만들어서 얼리스탑 적용해서 재학습 시켜보기로 함.
+
+#검증세트 추가, 얼리스탑 적용 결과
+
+experiment		epochs_run		best_epoch		2CH_ED	2CH_ES		4CH_ED			4CH_ES			mean_dice			loss
+baseline		21			16		0.943638661	0.931825284	0.953958017	0.932678858	0.940525205		0.053728045
+01-Aug		17			12		0.946976604	0.929893335	0.951755892	0.930772823	0.939849664		0.058686576
+02-Aug		17			12		0.948367276	0.92797455		0.955262071	0.931864288	0.940867046		0.057608767
+03-Aug		17			12		0.945418637	0.928754766	0.95260892		0.931937249	0.939679893		0.059133736
+	
+
+
+
+
+
+
+
+화질 구별해서 좋은 화질 영상엔 블러 적용해보기(참고_)
+
+
+#교수님 피드백
+텐서보드 연결해서 러닝커브 확인. WNB
+
+*실험 조건*
+- GPU — RTX 4060 8GB
+- Train — 450명, 1,800장
+- Test — 50명, 200장
+- Validation — 미사용 방향
+- 평가 지표 — Dice Score
+- Baseline, 개선 1·2·3 각각 독립 학습
+- 동일한 초기 가중치 및 학습 조건 적용
 차례대로 데이터셋 Unet 모델에 학습시키고 테스트세트 DIce값 비교 
 
 
