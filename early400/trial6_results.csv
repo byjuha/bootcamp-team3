@@ -1,0 +1,6 @@
+split,architecture,experiment,best_epoch,2CH_ED,2CH_ES,4CH_ED,4CH_ES,mean_dice
+validation,AttentionUNet,baseline,10,,,,,0.940168
+validation,AttentionUNet,aug1,16,,,,,0.942536
+validation,AttentionUNet,aug2,12,,,,,0.941916
+validation,AttentionUNet,aug3,12,,,,,0.942737
+test,AttentionUNet,aug3,12,0.946167,0.915658,0.942002,0.921234,0.931266

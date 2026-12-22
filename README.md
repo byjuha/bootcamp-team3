@@ -2,6 +2,8 @@
 
 [집에서 WSL 환경 설정 및 400/50/50 학습 실행](early400/README.md) · [테스트 결과](early400/test_summary.csv) · [기존 450명 학습](UNET.md)
 
+[6차 Attention U-Net 검증 및 테스트](early400/trial6_results.csv) · [실행 방법](early400/README.md)
+
 [U-Net 개선 실험 1~5차](early400/README.md) · [검증 Dice 비교표](early400/trial_validation.csv)
 
 초기 검증 실험은 `early400/`에서 훈련 400명, 검증 50명, 테스트 50명으로 진행했다. 검증 Dice 기준으로 모델을 선택했고, 최대 30에폭에 조기 종료 대기 횟수는 5회다. 환자 데이터, 가중치, 개별 학습 로그는 포함하지 않는다. 아래는 기존 실험 기록이다.

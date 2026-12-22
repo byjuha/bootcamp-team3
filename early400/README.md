@@ -135,3 +135,16 @@ python camus_curves.py --run trial5_attention
 ```
 
 `--run`은 순서대로 `aug2`, `aug2_p10_wd0p0001`, `aug2_p10_bce03_dice07`, `trial4_lr`, `trial5_attention` 중 하나를 지정한다. 생략하면 초기 네 모델의 `all` 기록을 읽는다. 학습 기록이 있는 PC에서 실행하면 `curve_reports/`에 요약과 로그가 생성된다.
+
+## 5. 6차 Attention U-Net 실험
+
+[6차 집계 결과](trial6_results.csv) · [기존 U-Net 테스트 결과](test_summary.csv)
+
+5차 Attention U-Net을 같은 초기 가중치에서 시작해 baseline, aug1, aug2, aug3에 각각 독립적으로 학습했다. 훈련 400명에만 증강을 적용했다. 검증 50명과 테스트 50명은 모든 조건에서 같은 전처리 영상을 사용했다. 학습률은 0.0003, 최대 30에폭, 조기 종료 대기 횟수는 10회다.
+
+1. 저장소 루트에서 `python early400/train_trial6_attention.py`를 실행한다. 재개할 때는 `--resume`을 붙인다. 결과는 `camus_400_50_50/unet_runs/trial6_attention_only/`에 저장한다. 기존 학습 결과가 있으면 이 단계를 건너뛴다.
+2. `python early400/test_final_attention.py`는 기록된 aug3 12에폭 모델 전용이다. 검증 점수, 가중치 해시, 데이터 구성을 확인하며 완료된 결과가 있으면 기존 요약을 표시한다. 최초 실행 시 `final_test_aug3/`에 집계표, 프레임별·환자별 Dice와 예측 마스크를 저장한다. `test_dice.csv`의 mask_index는 `pred_masks.npy`의 첫 번째 축 인덱스다. 개별 환자 자료는 로컬에만 보관한다.
+
+검증 평균 Dice는 aug3 0.942737, aug1 0.942536, aug2 0.941916, baseline 0.940168이었다. 검증 1위와 2위 차이는 0.0201%p다. 집계표의 빈칸은 공유된 검증 로그에 단면별 점수가 없음을 뜻한다.
+
+테스트 평균 Dice는 0.931266이었다. 기존 U-Net의 aug3보다 약 0.3346%p 높고 U-Net baseline보다 약 0.3034%p 낮았다. 기존 실험에서 같은 테스트 환자를 평가했고 조기 종료 조건도 달라 이 차이를 어텐션만의 효과로 해석하기 어렵다. 다음 단계는 U-Net baseline과 Attention U-Net aug3의 검증 환자별 박출률 오차 비교다.
