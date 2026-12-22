@@ -42,3 +42,6 @@ venv/
 *.onnx
 *.pem
 .vscode/
+
+# TensorBoard reports
+/curve_reports/

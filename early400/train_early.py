@@ -39,14 +39,14 @@ def set_seed():
 
 
 @torch.inference_mode()
-def measure(net,data,device):
+def measure(net,data,device,loss_fn=segmentation_loss):
     net.eval()
     scores=[]
     total_loss=0.
     for x,y in DataLoader(data,batch_size=BATCH,shuffle=False):
         x,y=x.to(device),y.to(device)
         logits=net(x)
-        loss=segmentation_loss(logits,y)
+        loss=loss_fn(logits,y)
         require(torch.isfinite(loss).item(),"평가 중 비정상 손실")
         total_loss+=loss.item()*len(y)
         scores.extend(hard_dice(logits,y,THRESHOLD).cpu().tolist())
@@ -54,8 +54,8 @@ def measure(net,data,device):
     return total_loss/len(data),float(np.mean(scores)),scores
 
 
-def report(net,data,rows,device,path):
-    loss,mean,scores=measure(net,data,device)
+def report(net,data,rows,device,path,loss_fn=segmentation_loss):
+    loss,mean,scores=measure(net,data,device,loss_fn)
     require(len(rows)==len(scores),"평가 데이터와 명단 길이가 다릅니다.")
     frames=[dict(index=i,view_phase=r["view"]+"_"+r["phase"],dice=d,patient_id=r["patient_id"])
             for i,(r,d) in enumerate(zip(rows,scores))]
@@ -67,17 +67,18 @@ def report(net,data,rows,device,path):
     return dict(**stats,mean_dice=mean,loss=loss)
 
 
-def train_one(name,folder,out,initial,val,device,amp,patience):
+def train_one(name,folder,out,initial,val,device,amp,patience,initial_lr=LR,*,
+              model_cls=UNet,weight_decay=0,loss_fn=segmentation_loss):
     set_seed()
     out.mkdir(exist_ok=True)
     final,last=out/"model.pt",out/"last.pt"
     if final.is_file():
         require((out/"history.csv").is_file(), "완료 모델의 학습 기록이 없습니다.")
         return
-    net=UNet()
+    net=model_cls()
     net.load_state_dict(initial)
     net.to(device)
-    opt=torch.optim.Adam(net.parameters(),lr=LR,weight_decay=0)
+    opt=torch.optim.Adam(net.parameters(),lr=initial_lr,weight_decay=weight_decay)
     schedule=torch.optim.lr_scheduler.CosineAnnealingLR(opt,T_max=EPOCHS,eta_min=MIN_LR)
     scaler=torch.amp.GradScaler("cuda",enabled=amp)
     history=[]
@@ -110,7 +111,7 @@ def train_one(name,folder,out,initial,val,device,amp,patience):
             opt.zero_grad(set_to_none=True)
             with torch.autocast(device.type, enabled=amp):
                 logits = net(x)
-            loss = segmentation_loss(logits, y)
+            loss = loss_fn(logits, y)
             scaler.scale(loss).backward()
             scaler.step(opt)
             scaler.update()
@@ -118,7 +119,7 @@ def train_one(name,folder,out,initial,val,device,amp,patience):
             sums[1] += hard_dice(logits, y, THRESHOLD).sum()
         mean_loss, mean_dice = (sums/len(train)).tolist()
         require(np.isfinite(mean_loss), f"{name} epoch {epoch}: 비정상 손실, 학습 중단")
-        val_loss,val_dice,_=measure(net,val,device)
+        val_loss,val_dice,_=measure(net,val,device,loss_fn)
         schedule.step()
         if val_dice>best:
             best,best_epoch=val_dice,epoch
@@ -142,7 +143,7 @@ def train_one(name,folder,out,initial,val,device,amp,patience):
     print(f"{name}: model.pt = epoch {best_epoch}, validation Dice {best:.5f}",flush=True)
 
 
-def test_only(out,root,parts,device,selected):
+def test_only(out,root,parts,device,selected,loss_fn=segmentation_loss):
     require((out/"validation.csv").is_file(),"먼저 학습과 검증을 모두 마치세요.")
     records=read_csv(out/"validation.csv")
     require([r["experiment"] for r in records]==selected,"검증한 모델 목록과 다릅니다.")
@@ -160,7 +161,7 @@ def test_only(out,root,parts,device,selected):
     for r in records:
         name=r["experiment"]
         net=load_model(out/name/"model.pt",device)
-        stats=report(net,test,parts["test"],device,out/name/"test_dice.csv")
+        stats=report(net,test,parts["test"],device,out/name/"test_dice.csv",loss_fn)
         delta=stats["mean_dice"]-results[-1]["mean_dice"] if results else ""
         results.append(dict(experiment=name,best_epoch=r["best_epoch"],**stats,delta_vs_previous=delta))
         print(name,"test Dice", " | ".join(f"{k} {v:.5f}" for k,v in stats.items() if k!="loss"))
@@ -169,9 +170,22 @@ def test_only(out,root,parts,device,selected):
     print("Saved:",comparison)
 
 
-def run(args):
+DEFAULT_LOSS = "0.5 BCEWithLogits + 0.5 soft Dice"
+
+
+def training_config(selected, lr, amp, hashes, patience, weight_decay=0, loss=DEFAULT_LOSS):
+    return dict(patients=COUNTS,epochs=EPOCHS,batch_size=BATCH,seed=SEED,optimizer="Adam",
+                weight_decay=weight_decay,scheduler="CosineAnnealingLR",lr=lr,eta_min=MIN_LR,T_max=EPOCHS,
+                loss=loss,threshold=THRESHOLD,base_channels=32,
+                size=256,train_amp=amp,shuffle=True,early_stopping=True,monitor="val_dice",
+                mode="max",min_delta=0.,patience=patience,experiments=selected,
+                dataset_hashes=hashes,torch_version=str(torch.__version__))
+
+
+def run(args, *, output_name=None, weight_decay=0, loss_fn=segmentation_loss,
+        loss=DEFAULT_LOSS, comparison_file=None):
     root=args.root/RUN
-    out=root/"unet_runs"/args.experiment
+    out=root/"unet_runs"/(output_name or args.experiment)
     selected=list(FOLDERS) if args.experiment=="all" else [args.experiment]
     device=torch.device("cuda" if not args.cpu and torch.cuda.is_available() else "cpu")
     amp=device.type=="cuda"
@@ -185,15 +199,18 @@ def run(args):
         cfg=json.loads(config_path.read_text())
         require(cfg["dataset_hashes"]==hashes and cfg["experiments"]==selected
                 and cfg["threshold"]==THRESHOLD,"학습 시 사용한 데이터 또는 평가 설정과 다릅니다.")
-        return test_only(out,root,parts,device,selected)
+        return test_only(out,root,parts,device,selected,loss_fn)
     set_seed()
     initial=UNet().state_dict()
-    config=dict(patients=COUNTS,epochs=EPOCHS,batch_size=BATCH,seed=SEED,optimizer="Adam",
-                weight_decay=0,scheduler="CosineAnnealingLR",lr=LR,eta_min=MIN_LR,T_max=EPOCHS,
-                loss="0.5 BCEWithLogits + 0.5 soft Dice",threshold=THRESHOLD,base_channels=32,
-                size=256,train_amp=amp,shuffle=True,early_stopping=True,monitor="val_dice",
-                mode="max",min_delta=0.,patience=args.patience,experiments=selected,
-                dataset_hashes=hashes,torch_version=str(torch.__version__))
+    config=training_config(selected, LR, amp, hashes, args.patience, weight_decay, loss)
+    control=root/"unet_runs"/"aug2"
+    comparable=False
+    if output_name and (control/"config.json").is_file() and (control/"initial.pt").is_file():
+        prior=json.loads((control/"config.json").read_text(encoding="utf-8-sig"))
+        comparable=prior==training_config(selected,LR,amp,hashes,args.patience)
+        if comparable and not args.resume:
+            initial=torch.load(control/"initial.pt",map_location="cpu",weights_only=True)
+            print("1차 실험의 학습 전 초기 가중치를 사용합니다.")
     if args.resume:
         require(config_path.exists() and json.loads(config_path.read_text())==config,
                 "재개할 학습이 없거나 설정이 바뀌었습니다.")
@@ -210,11 +227,11 @@ def run(args):
     results=[]
     for name in selected:
         dest=out/name
-        train_one(name,root/FOLDERS[name],dest,initial,val,device,amp,args.patience)
+        train_one(name,root/FOLDERS[name],dest,initial,val,device,amp,args.patience,weight_decay=weight_decay,loss_fn=loss_fn)
         history=read_csv(dest/"history.csv")
         end=history[-1]
         net=load_model(dest/"model.pt",device)
-        stats=report(net,val,parts["val"],device,dest/"val_dice.csv")
+        stats=report(net,val,parts["val"],device,dest/"val_dice.csv",loss_fn)
         del net
         require(abs(stats["mean_dice"]-float(end["best_val_dice"]))<1e-6,"저장한 모델의 검증 Dice 불일치")
         results.append(dict(experiment=name,epochs_run=len(history),best_epoch=end["best_epoch"],
@@ -223,21 +240,38 @@ def run(args):
     csv_write(out/"validation.csv",results)
     winner=max(results,key=lambda r:r["mean_dice"])
     print(f"Best validation: {winner['experiment']} | epoch {winner['best_epoch']} | Dice {winner['mean_dice']:.5f}")
+    if comparable and comparison_file and (control/"validation.csv").is_file():
+        old=read_csv(control/"validation.csv")[0]
+        comparison=[]
+        for metric in ("mean_dice","2CH_ED","2CH_ES","4CH_ED","4CH_ES","ES_mean"):
+            def value(row):
+                if metric=="ES_mean":
+                    return (float(row["2CH_ES"])+float(row["4CH_ES"]))/2
+                return float(row[metric])
+            a,b=value(old),value(winner)
+            comparison.append(dict(metric=metric,control=a,trial=b,delta_pp=100*(b-a)))
+            print(f"{metric:10} | {a:.6f} -> {b:.6f} | {100*(b-a):+.4f}%p")
+        csv_write(out/comparison_file,comparison)
     print("Validation complete. Test not evaluated.",out/"validation.csv")
 
 
-if __name__=="__main__":
-    parser=argparse.ArgumentParser(description=__doc__)
+def main(description=__doc__, **options):
+    fixed=bool(options)
+    parser=argparse.ArgumentParser(description=description)
     parser.add_argument("--root",type=Path,default=Path.cwd(),help="bootcamp 경로")
-    parser.add_argument("--experiment",choices=["all",*FOLDERS],default="all")
-    parser.add_argument("--patience",type=int,default=5)
+    parser.add_argument("--experiment",choices=["aug2"] if fixed else ["all",*FOLDERS],default="aug2" if fixed else "all")
+    parser.add_argument("--patience",type=int,choices=[10] if fixed else None,default=10 if fixed else 5)
     parser.add_argument("--cpu",action="store_true")
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument("--resume",action="store_true")
     mode.add_argument("--test",action="store_true")
     try:
-        run(parser.parse_args())
+        run(parser.parse_args(),**options)
     except torch.cuda.OutOfMemoryError:
         raise SystemExit("GPU 메모리가 부족합니다. 다른 GPU 작업을 종료하고 --resume 으로 재개하세요.")
     except (OSError,ValueError,KeyError) as e:
         raise SystemExit(f"실행 오류: {e}")
+
+
+if __name__=="__main__":
+    main()

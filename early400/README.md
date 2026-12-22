@@ -106,3 +106,32 @@ python early400/train_early.py --test
 ## 해석 시 주의점
 
 이전 실험에서 같은 테스트 환자의 집계 점수를 이미 확인했다. 이후 조정은 검증 점수만으로 진행하고, 발표에서는 테스트 환자 재사용 사실을 명시한다. 이전 450명 고정 30에폭 실험과는 훈련 인원, 증강 배정, 종료 규칙이 함께 바뀌었다. 조기 종료의 효과만 비교하려면 같은 새 분할과 증강 배정에서 고정 30에폭 모델도 대조군으로 학습해야 한다.
+
+## 4. 추가 실험 1~5차
+
+[검증 결과 전체 보기](trial_validation.csv) · [5차 모델 구현](train_trial5.py)
+
+고정된 400/50/50 분할과 기존 전처리 배열을 사용한다. 각 조건은 최대 30에폭, Patience 10, 배치 8, 시드 42, Adam과 CosineAnnealingLR을 사용한다. 최고 검증 Dice로 에폭을 선택한다. 아래 명령은 저장소 루트에서 실행하며 테스트 점수는 계산하지 않는다.
+
+| 순서 | 비교 조건 | 실행 명령 |
+|---|---|---|
+| 1 | Aug2 기준 실험 | `python early400/train_early.py --experiment aug2 --patience 10` |
+| 2 | Adam 가중치 감쇠 0.0001 | `python early400/train_aug2_wd.py` |
+| 3 | BCE 0.3, Soft Dice 0.7 | `python early400/train_aug2_loss.py` |
+| 4 | Baseline과 Aug2에서 초기 학습률 0.0003과 0.0001 비교 | `python early400/train_trial4.py` |
+| 5 | 두 데이터셋에서 4차의 학습률 0.0003 조건과 Attention U-Net 비교 | `python early400/train_trial5.py` |
+
+모든 스크립트가 이 폴더의 공통 모듈을 사용한다. 저장소 전체를 함께 업데이트한다. 학습 도중 중단된 실험은 같은 명령에 `--resume`을 붙인다. 각 모델은 동일한 공통 레이어 초기값에서 독립적으로 학습하며, 4차의 Aug2 대조군은 조건과 가중치 검사를 통과하면 1차 모델을 재사용한다. 집계 CSV에서도 같은 조건은 한 번만 기록했다. 빈칸은 원본 실행 로그에서 확인하지 못한 값이다.
+
+5차는 기존 U-Net의 네 스킵 연결에 공간 어텐션을 추가했다. 별도 실험인 [attention_unet](../attention_unet/)과는 게이트 구조와 체크포인트 형식이 다르다. 5차 가중치는 `train_trial5.py`의 `load_attention_model`로 읽는다. Aug2에서 검증 Dice가 0.941715에서 0.941916으로 0.0201%p 상승했고, Baseline에서는 0.0312%p 하락했다. 단일 시드의 검증 결과이며 5차 테스트 평가는 아직 수행하지 않았다.
+
+출력은 `camus_400_50_50/unet_runs/` 아래 각 실험의 폴더에 저장한다. 5차는 `trial5_attention/validation.csv`에 점수를 기록한다. 4차 설정과 공통 초기값이 일치하면 `comparison.csv`에 변화량도 기록한다.
+
+### TensorBoard
+
+```bash
+python -m pip install tensorboard
+python camus_curves.py --run trial5_attention
+```
+
+`--run`은 순서대로 `aug2`, `aug2_p10_wd0p0001`, `aug2_p10_bce03_dice07`, `trial4_lr`, `trial5_attention` 중 하나를 지정한다. 생략하면 초기 네 모델의 `all` 기록을 읽는다. 학습 기록이 있는 PC에서 실행하면 `curve_reports/`에 요약과 로그가 생성된다.
