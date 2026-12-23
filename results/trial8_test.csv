@@ -1,0 +1,2 @@
+dataset,model,monitor,best_epoch,epochs_run,mean_dice,lv,myocardium,la
+aug2,unet,val_lv,12,17,0.898209,0.934144,0.870261,0.890221

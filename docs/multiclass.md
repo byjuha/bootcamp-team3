@@ -30,7 +30,20 @@ python prepare_multiclass4.py
 
 실제 생성 로그에서 12개 배열 모두 심근과 좌심방이 모든 프레임에 존재했다. LV 일치는 새 마스크의 클래스 1과 기존 이진 정답 간 픽셀 일치다. 경계 접촉은 한 구조 이상이 가장자리에 닿았다는 뜻이다. 잘림 여부는 `touches_border=1`인 행과 원본을 대조해야 한다.
 
-## 2. 두 모델 학습
+## 2. 8차 · 좌심실 내강 기준 학습
+
+[8차 코드](../train_multiclass4_lv.py) · [검증 및 테스트 결과](../results/)
+
+훈련 손실은 기존 방식과 동일하다. 검증 LV Dice가 5회 연속 개선되지 않으면 학습을 종료하고 LV 최고 에폭의 가중치를 사용한다. 아래 명령은 저장소 루트에서 실행한다.
+
+```bash
+python train_multiclass4_lv.py --dataset all
+python train_multiclass4_lv.py --test --dataset aug2 --model unet
+```
+
+출력 경로는 `camus_400_50_50/multiclass_lv_runs/`다. 검증 결과는 `validation.csv`, 선정 모델의 테스트 점수는 `test.csv`와 `aug2/unet/test_groups.csv`에 저장된다. 훈련 기록이 있는 PC에서 Matplotlib을 설치하고 `python results/curves_lv.py`를 실행하면 같은 결과 폴더에 `learning_curves.png`가 생성된다. 훈련·검증 평균과 검증 LV를 구분해 표시한다.
+
+## 3. 세 구조 평균 기준 학습
 
 ```bash
 # Baseline에서 U-Net, Attention U-Net 순서로 학습
@@ -54,7 +67,7 @@ python train_multiclass4.py --dataset aug3 --model attention
 | 손실 | 배경 포함 Cross Entropy 0.5 + 전경 세 구조의 Soft Dice Loss 0.5 |
 | 선택 | 최대 30에폭, 검증 평균 Dice가 5회 연속 개선되지 않으면 종료 |
 
-## 3. 검증과 테스트 구분
+## 4. 평균 기준 실험의 검증과 테스트 구분
 
 예측은 픽셀별 최대 로짓의 클래스 번호로 결정한다. 구조별로 영상 Dice를 평균하고, LV·심근·좌심방 세 평균에 동일한 가중치를 준다. 정답과 예측이 모두 비어 있는 구조는 해당 프레임의 평균 집계에서 제외한다. 이진 모델과 비교할 때는 같은 환자와 단면의 **LV Dice**를 사용한다.
 

@@ -2,7 +2,7 @@
 
 CAMUS 환자 500명의 심장 초음파에서 **좌심실 내강**을 분할하고, U-Net과 Attention U-Net의 성능을 비교했다. 현재는 **좌심실 심근과 좌심방**까지 함께 분할하도록 두 모델을 확장했다.
 
-**[실험 결과 한눈에 보기](results/)** · [전체 Dice CSV](results/dice.csv) · [WSL 설치와 이진 분할](early400/README.md) · [다중 클래스 실행](docs/multiclass.md)
+**[실험 결과 한눈에 보기](results/)** · [이진 Dice CSV](results/dice.csv) · [WSL 설치와 이진 분할](early400/README.md) · [다중 클래스 실행](docs/multiclass.md)
 
 ## 1. 실험 흐름
 
@@ -13,9 +13,13 @@ CAMUS 환자 500명의 심장 초음파에서 **좌심실 내강**을 분할하�
 | [1~4차](early400/trial_validation.csv) | 학습 설정을 바꾸면 개선되는가? | 조기 종료 대기 횟수, 가중치 감쇠, 손실 비율, 학습률 비교 |
 | [5~6차](early400/trial6_results.csv) | 어텐션과 데이터 증강은 어떤 조합이 좋은가? | 네 조건 중 Attention U-Net Aug3의 검증 Dice가 94.2737%로 가장 높았다. |
 | [7차](early400/train_phase_dice.py) | 수축기 말(ES) 손실 가중치를 높이면 도움이 되는가? | ES 검증 Dice가 93.2252%에서 92.9297%로 하락해 기존 가중치 유지 |
-| [다중 클래스 확장](docs/multiclass.md) | 세 구조를 동시에 분할할 수 있는가? | 네 데이터셋의 마스크 검사 및 두 모델 구현 완료. 실제 학습 점수는 미집계 |
+| [다중 클래스 확장](docs/multiclass.md) | 세 구조를 동시에 분할할 수 있는가? | [8차 결과](results/) · U-Net Aug2 검증 LV 94.2831%, 테스트 LV 93.4144% |
 
-## 2. 좌심실 내강 분할 결과
+## 2. 다중 클래스와 이진 분할 결과
+
+8차는 검증 LV Dice로 모델을 선택했다. **U-Net Aug2**의 테스트 Dice는 좌심실 내강 **93.4144%**, 심근 **87.0261%**, 좌심방 **89.0221%**다. [8개 조합의 검증 순위와 단면별 테스트 결과](results/)에서 확인할 수 있다.
+
+### 기존 이진 분할 후보
 
 | 후보 | 최적 에폭 | 검증 Dice | 테스트 Dice |
 |---|---:|---:|---:|
@@ -62,9 +66,10 @@ python early400/prepare_split_wsl.py --check
 | 7차 ES 가중치 비교 | `python early400/train_phase_dice.py` |
 | 다중 클래스 마스크 최초 생성 | `python prepare_multiclass4.py` |
 | 다중 클래스 Baseline 두 모델 학습 | `python train_multiclass4.py` |
-| 다중 클래스 4개 조건 × 2개 모델 학습 | `python train_multiclass4.py --dataset all` |
+| 다중 클래스 평균 기준 학습 | `python train_multiclass4.py --dataset all` |
+| 8차 LV 기준 학습 | `python train_multiclass4_lv.py --dataset all` |
 
-다중 클래스 결과는 `camus_400_50_50/multiclass_runs/validation.csv`에서 확인한다. 배경을 제외한 세 구조의 평균 Dice와 기존 좌심실 단독 Dice는 평가 범위가 다르다.
+8차 결과는 `camus_400_50_50/multiclass_lv_runs/validation.csv`, 평균 기준 다중 클래스 결과는 `camus_400_50_50/multiclass_runs/validation.csv`에서 확인한다. 배경을 제외한 세 구조의 평균 Dice와 기존 좌심실 단독 Dice는 평가 범위가 다르다.
 
 <details>
 <summary>기존 이진 모델의 분할 경계 비교 방법</summary>
