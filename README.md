@@ -4,9 +4,25 @@ CAMUS 환자 500명의 심장 초음파에서 **좌심실 내강**을 분할하�
 
 **[실험 결과 한눈에 보기](results/)** · [이진 Dice CSV](results/dice.csv) · [WSL 설치와 이진 분할](early400/README.md) · [다중 클래스 실행](docs/multiclass.md)
 
-**[최종 웹 앱 실행](ef_final/)** · [박출률 검증 결과](results/ef_validation.csv) · [박출률 테스트 결과](results/ef_test.json) · [5-Fold 이진 분할 실험](5_fold/)
+**[발표용 웹 앱 실행](ef_clean_final/)** · [기본 웹 앱 및 평가](ef_final/) · [박출률 검증 결과](results/ef_validation.csv) · [박출률 테스트 결과](results/ef_test.json) · [5-Fold 이진 분할 실험](5_fold/)
 
 웹 앱은 Aug2 다중 클래스 U-Net으로 두 단면의 하프 시퀀스를 분할한다. Biplane Simpson으로 용적을 추정하고 Robust3로 수축기 용적 곡선을 구한다. 보정 전 테스트 MAE는 5.731%p였다. 실행에는 로컬 CAMUS 데이터와 학습 가중치가 필요하다.
+
+[발표 그래프와 표](docs/presentation/) · [박출률 추정 실험](experiments/ef/)
+
+![CAMUS 학습 및 추론 파이프라인](docs/presentation/CAMUS_pipeline_clean.png)
+
+### 시연 실행
+
+원본 영상과 전처리 데이터, Aug2 가중치가 준비된 WSL 환경에서 저장소 루트로 이동한 뒤 실행한다.
+
+```bash
+source ~/venv/bin/activate
+python -m pip install -r ef_final/requirements.txt
+bash ef_clean_final/start.sh
+```
+
+[발표용 앱](http://localhost:8505)은 정답 마스크 비교와 용적 곡선을 제공한다. 기본값은 U-Net과 보정 전 Robust3다. 고정 설정으로 실행하려면 `bash ef_final/start.sh`로 [기본 앱](http://localhost:8506)을 연다.
 
 ## 1. 실험 흐름
 
