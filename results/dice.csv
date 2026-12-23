@@ -1,0 +1,29 @@
+run_id,model,dataset,split,best_epoch,epochs_run,patience,mean_dice,2CH_ED,2CH_ES,4CH_ED,4CH_ES,condition
+base0,UNet,baseline,validation,16,21,5,0.940525,0.943639,0.931825,0.953958,0.932679,
+base0,UNet,baseline,test,16,21,5,0.93430,0.94518,0.91938,0.94642,0.92622,
+base1,UNet,aug1,validation,12,17,5,0.939850,0.946977,0.929893,0.951756,0.930773,
+base1,UNet,aug1,test,12,17,5,0.93060,0.94472,0.90985,0.94095,0.92687,
+base2,UNet,aug2,validation,12,17,5,0.940867,0.948367,0.927975,0.955262,0.931864,
+base2,UNet,aug2,test,12,17,5,0.93397,0.94640,0.91389,0.94701,0.92860,
+base3,UNet,aug3,validation,12,17,5,0.939680,0.945419,0.928755,0.952609,0.931937,
+base3,UNet,aug3,test,12,17,5,0.92792,0.94095,0.91123,0.94077,0.91871,
+T1,UNet,aug2,validation,12,22,10,0.941715,0.948871,0.930329,0.954828,0.932834,lr=0.0003 wd=0 BCE=0.5 Dice=0.5
+T2,UNet,aug2,validation,16,26,10,0.939600,,,,,lr=0.0003 wd=0.0001 BCE=0.5 Dice=0.5
+T3,UNet,aug2,validation,12,22,10,0.940329,0.947985,0.929716,0.953093,0.930523,lr=0.0003 wd=0 BCE=0.3 Dice=0.7
+T4b,UNet,baseline,validation,,,10,0.940480,0.944376,0.932694,0.954636,0.930213,lr=0.0003 wd=0 BCE=0.5 Dice=0.5
+T4bl,UNet,baseline,validation,23,,10,0.939480,0.942617,0.928103,0.954111,0.933088,lr=0.0001 wd=0 BCE=0.5 Dice=0.5
+T4al,UNet,aug2,validation,,,10,0.941337,0.946721,0.929389,0.955935,0.933304,lr=0.0001 wd=0 BCE=0.5 Dice=0.5
+T5b,AttentionUNet,baseline,validation,10,,10,0.940168,0.947168,0.929041,0.953698,0.930763,lr=0.0003 wd=0 BCE=0.5 Dice=0.5
+T5a,AttentionUNet,aug2,validation,12,,10,0.941916,0.946946,0.931873,0.955019,0.933826,lr=0.0003 wd=0 BCE=0.5 Dice=0.5
+T60,AttentionUNet,baseline,validation,10,,10,0.940168,,,,,
+T61,AttentionUNet,aug1,validation,16,,10,0.942536,,,,,
+T62,AttentionUNet,aug2,validation,12,,10,0.941916,,,,,
+T63,AttentionUNet,aug3,validation,12,,10,0.942737,,,,,
+T63,AttentionUNet,aug3,test,12,,10,0.931266,0.946167,0.915658,0.942002,0.921234,
+T7,UNet,baseline,validation,15,20,5,0.939398,0.944641,0.926299,0.954358,0.932295,ED=1 ES=1.5
+team,TeamAttention,,validation,10,,5,0.94021,,,,,wd=0.0001 split_unconfirmed
+team,TeamAttention,,test,10,,5,0.93380,,,,,wd=0.0001 split_unconfirmed
+old0,UNet,baseline,test,,30,,0.93331,0.94291,0.91838,0.94547,0.92647,450_0_50 fixed_epochs
+old1,UNet,aug1,test,,30,,0.93420,0.94392,0.91945,0.94572,0.92770,450_0_50 fixed_epochs
+old2,UNet,aug2,test,,30,,0.93351,0.94293,0.91512,0.94647,0.92953,450_0_50 fixed_epochs
+old3,UNet,aug3,test,,30,,0.93338,0.94308,0.91577,0.94614,0.92851,450_0_50 fixed_epochs

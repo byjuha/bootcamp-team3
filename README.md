@@ -1,5 +1,7 @@
 # CAMUS 좌심실 분할
 
+**[실험 결과 모아보기 · 검증과 테스트 Dice](results/)** · [전체 결과 CSV](results/dice.csv)
+
 [집에서 WSL 환경 설정 및 400/50/50 학습 실행](early400/README.md) · [테스트 결과](early400/test_summary.csv) · [기존 450명 학습](UNET.md)
 
 [6차 Attention U-Net 검증 및 테스트](early400/trial6_results.csv) · [실행 방법](early400/README.md)
@@ -24,7 +26,7 @@
 
 브라우저에서 `camus_400_50_50/compare_val_2.html` 또는 세 모델을 사용한 경우 `compare_val_3.html`을 연다. 정답 경계와 예측, 과분할·누락 영역을 비교할 수 있다. HTML에 환자 영상이 포함되므로 로컬에서만 열람한다.
 
-다음 단계는 동일한 검증 환자에서 기본 U-Net과 6차 Attention U-Net의 박출률 추정 오차를 비교하는 것이다.
+7차에서는 ES 가중치 1.5를 적용했다. ES 검증 Dice는 93.2252%에서 92.9297%로 하락했다.
 
 ## 초기 실험 기록
 
