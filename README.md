@@ -4,6 +4,10 @@ CAMUS 환자 500명의 심장 초음파에서 **좌심실 내강**을 분할하�
 
 **[실험 결과 한눈에 보기](results/)** · [이진 Dice CSV](results/dice.csv) · [WSL 설치와 이진 분할](early400/README.md) · [다중 클래스 실행](docs/multiclass.md)
 
+**[최종 웹 앱 실행](ef_final/)** · [박출률 검증 결과](results/ef_validation.csv) · [박출률 테스트 결과](results/ef_test.json) · [5-Fold 이진 분할 실험](5_fold/)
+
+웹 앱은 Aug2 다중 클래스 U-Net으로 두 단면의 하프 시퀀스를 분할한다. Biplane Simpson으로 용적을 추정하고 Robust3로 수축기 용적 곡선을 구한다. 보정 전 테스트 MAE는 5.731%p였다. 실행에는 로컬 CAMUS 데이터와 학습 가중치가 필요하다.
+
 ## 1. 실험 흐름
 
 | 단계 | 확인한 질문 | 결과 및 진행 상황 |

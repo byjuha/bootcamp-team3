@@ -1,0 +1,21 @@
+{
+  "seed": 42,
+  "folds": 5,
+  "train_patients": 450,
+  "validation_patients_per_fold": 90,
+  "test_patients": 50,
+  "epochs": 30,
+  "patience": 5,
+  "batch_size": 8,
+  "lr": 0.0003,
+  "min_lr": 1e-05,
+  "threshold": 0.5,
+  "architectures": [
+    "unet",
+    "attention_unet"
+  ],
+  "folds_to_run": 5,
+  "data_dir": "/mnt/c/bootcamp/camus_preprocessed",
+  "device": "cuda",
+  "torch_version": "2.16.0+cu132"
+}

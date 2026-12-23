@@ -1,0 +1,5 @@
+# Keep local experiment outputs and patient-level predictions private.
+*/
+*.csv
+*.tmp
+config.json
